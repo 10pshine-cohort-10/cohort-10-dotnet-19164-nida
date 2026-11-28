@@ -12,7 +12,7 @@ builder.Services.AddValidation();
 
 var _connectionString = "Data Source=TaskStore.db";
 builder.Services.AddDbContext<TaskStoreContext>(options =>
-    options.UseSqlServer(_connectionString));
+    options.UseSqlite(_connectionString));
 
 
 var app = builder.Build();
