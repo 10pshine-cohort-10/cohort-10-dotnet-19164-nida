@@ -1,50 +1,12 @@
+using Microsoft.EntityFrameworkCore;
+using WebApplication1.Data;
 using WebApplication1.DTOS.TaskDTOS;
-using WebApplication1.Models.Enums;
+using WebApplication1.Models;
 
 namespace WebApplication1.EndPoints;
 
 public static class TaskEndPoints
 {
-    // Temporary in-memory storage - test data
-    private static readonly List<TaskDTO> tasks =
-    [
-        new TaskDTO
-        {
-            Id = 1,
-            TaskName = "Learn ASP.NET Core",
-            UserName = "Nida",
-            Category = "Learning",
-            DueDate = new DateOnly(2026, 12, 1),
-            Priority = TaskPriority.High,
-            IsCompleted = false
-        },
-
-        new TaskDTO
-        {
-            Id = 2,
-            TaskName = "Complete internship assignment",
-            UserName = "Nida",
-            Category = "Work",
-            DueDate = new DateOnly(2026, 12, 5),
-            Priority = TaskPriority.Medium,
-            IsCompleted = false
-        },
-
-        new TaskDTO
-        {
-            Id = 3,
-            TaskName = "Practice CRUD operations",
-            UserName = "Ali",
-            Category = "Development",
-            DueDate = new DateOnly(2026, 11, 28),
-            Priority = TaskPriority.Low,
-            IsCompleted = true
-        }
-    ];
-
-    // Shared synchronization object
-    private static readonly object tasksLock = new();
-
     public static void MapTaskEndpoints(this WebApplication app)
     {
         const string endpointName = "GetTask";
@@ -52,27 +14,44 @@ public static class TaskEndPoints
         var group = app.MapGroup("/tasks");
 
         // GET: Retrieve all tasks
-        group.MapGet("", () =>
+        group.MapGet("", async (TaskStoreContext dbContext) =>
         {
-            List<TaskDTO> snapshot;
+            var tasks = await dbContext.TaskItems
+                .Include(t => t.User)
+                .Include(t => t.Category)
+                .Select(t => new TaskDTO
+                {
+                    Id = t.Id,
+                    TaskName = t.TaskName,
+                    UserName = t.User!.UserName ?? "",
+                    Category = t.Category!.Name,
+                    DueDate = t.DueDate,
+                    Priority = t.Priority,
+                    Status = t.Status
+                })
+                .ToListAsync();
 
-            lock (tasksLock)
-            {
-                snapshot = tasks.ToList();
-            }
-
-            return Results.Ok(snapshot);
+            return Results.Ok(tasks);
         });
 
         // GET: Retrieve a task by ID
-        group.MapGet("/{id}", (int id) =>
+        group.MapGet("/{id}", async (int id, TaskStoreContext dbContext) =>
         {
-            TaskDTO? task;
-
-            lock (tasksLock)
-            {
-                task = tasks.Find(task => task.Id == id);
-            }
+            var task = await dbContext.TaskItems
+                .Include(t => t.User)
+                .Include(t => t.Category)
+                .Where(t => t.Id == id)
+                .Select(t => new TaskDTO
+                {
+                    Id = t.Id,
+                    TaskName = t.TaskName,
+                    UserName = t.User!.UserName ?? "",
+                    Category = t.Category!.Name,
+                    DueDate = t.DueDate,
+                    Priority = t.Priority,
+                    Status = t.Status
+                })
+                .FirstOrDefaultAsync();
 
             if (task == null)
                 return Results.NotFound();
@@ -81,78 +60,105 @@ public static class TaskEndPoints
         }).WithName(endpointName);
 
         // POST: Create a task
-        group.MapPost("", (CreateTaskDTO newTask) =>
+        group.MapPost("", async (
+            CreateTaskDTO newTask,
+            TaskStoreContext dbContext) =>
         {
-            TaskDTO task;
+            var user = await dbContext.ApplicationUsers
+                .FirstOrDefaultAsync(u => u.UserName == newTask.UserName);
 
-            lock (tasksLock)
+            if (user == null)
+                return Results.BadRequest("User does not exist.");
+
+            var category = await dbContext.Categories
+                .FirstOrDefaultAsync(c => c.Name == newTask.Category);
+
+            if (category == null)
+                return Results.BadRequest("Category does not exist.");
+
+            if (newTask.Priority == null || newTask.Status == null)
+                return Results.BadRequest("Priority and status are required.");
+
+            var task = new TaskItem
             {
-                task = new TaskDTO
-                {
-                    Id = tasks.Count == 0
-                        ? 1
-                        : tasks.Max(t => t.Id) + 1,
+                TaskName = newTask.TaskName,
+                DueDate = newTask.DueDate,
+                UserId = user.Id,
+                CategoryId = category.Id,
+                Priority = newTask.Priority.Value,
+                Status = newTask.Status.Value
+            };
 
-                    TaskName = newTask.TaskName,
-                    UserName = newTask.UserName,
-                    Category = newTask.Category,
-                    DueDate = newTask.DueDate,
-                    Priority = newTask.Priority ?? TaskPriority.Medium,
-                    IsCompleted = newTask.IsCompleted
-                };
+            dbContext.TaskItems.Add(task);
 
-                tasks.Add(task);
-            }
+            await dbContext.SaveChangesAsync();
+
+            var result = new TaskDTO
+            {
+                Id = task.Id,
+                TaskName = task.TaskName,
+                UserName = user.UserName ?? "",
+                Category = category.Name,
+                DueDate = task.DueDate,
+                Priority = task.Priority,
+                Status = task.Status
+            };
 
             return Results.CreatedAtRoute(
                 endpointName,
                 new { id = task.Id },
-                task
+                result
             );
         });
 
         // PUT: Update a task
-        group.MapPut("/{id}", (int id, UpdateTaskDTO updateTask) =>
+        group.MapPut("/{id}", async (
+            int id,
+            UpdateTaskDTO updateTask,
+            TaskStoreContext dbContext) =>
         {
-            lock (tasksLock)
-            {
-                var index = tasks.FindIndex(task => task.Id == id);
+            var task = await dbContext.TaskItems
+                .FirstOrDefaultAsync(t => t.Id == id);
 
-                if (index == -1)
-                    return Results.NotFound();
+            if (task == null)
+                return Results.NotFound();
 
-                tasks[index] = new TaskDTO
-                {
-                    Id = id,
-                    TaskName = updateTask.TaskName,
-                    UserName = updateTask.UserName,
-                    Category = tasks[index].Category,
-                    DueDate = updateTask.DueDate,
-                    Priority = updateTask.Priority,
-                    IsCompleted = updateTask.IsCompleted
-                        ?? tasks[index].IsCompleted
-                };
+            var category = await dbContext.Categories
+                .FirstOrDefaultAsync(c => c.Name == updateTask.Category);
 
-                return Results.NoContent();
-            }
+            if (category == null)
+                return Results.BadRequest("Category does not exist.");
+
+            if (updateTask.Priority == null || updateTask.Status == null)
+                return Results.BadRequest("Priority and status are required.");
+
+            task.TaskName = updateTask.TaskName;
+            task.DueDate = updateTask.DueDate;
+            task.CategoryId = category.Id;
+            task.Priority = updateTask.Priority.Value;
+            task.Status = updateTask.Status.Value;
+
+            await dbContext.SaveChangesAsync();
+
+            return Results.NoContent();
         });
 
         // DELETE: Delete a task
-        group.MapDelete("/{id}", (int id) =>
+        group.MapDelete("/{id}", async (
+            int id,
+            TaskStoreContext dbContext) =>
         {
-            TaskDTO? task;
+            var task = await dbContext.TaskItems
+                .FirstOrDefaultAsync(t => t.Id == id);
 
-            lock (tasksLock)
-            {
-                task = tasks.Find(task => task.Id == id);
+            if (task == null)
+                return Results.NotFound();
 
-                if (task == null)
-                    return Results.NotFound();
+            dbContext.TaskItems.Remove(task);
 
-                tasks.Remove(task);
-            }
+            await dbContext.SaveChangesAsync();
 
-            return Results.Ok(task);
+            return Results.NoContent();
         });
     }
 }

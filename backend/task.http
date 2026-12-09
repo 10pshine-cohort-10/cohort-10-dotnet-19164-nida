@@ -13,12 +13,12 @@ Content-Type: application/json
 
 {
 
-  "taskName": "Learn ASP.NET Core",
-  "userName": "rida",
-  "category": "Learning",
-  "dueDate": "2026-12-01",
-  "priority": 2,
-  "isCompleted": false
+   "userName": "Nida",
+    "taskName": "Learn Entity Framework",
+    "dueDate": "2026-12-20",
+    "category": "Education",
+    "priority": 2,
+    "status": 1
 }
 
 ###

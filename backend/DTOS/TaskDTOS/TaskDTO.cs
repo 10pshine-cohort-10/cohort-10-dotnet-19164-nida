@@ -16,6 +16,6 @@ namespace WebApplication1.DTOS.TaskDTOS
 
         public TaskPriority Priority { get; set; }
 
-        public bool IsCompleted { get; set; }
+        public TaskState Status { get; set; }
     }
 }

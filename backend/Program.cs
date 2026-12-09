@@ -10,14 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddValidation();
 
-var _connectionString = "Data Source=TaskStore.db";
-builder.Services.AddDbContext<TaskStoreContext>(options =>
-    options.UseSqlite(_connectionString));
-
+builder.AddTaskStoreDb();
 
 var app = builder.Build();
 
 app.MapTaskEndpoints();
+
+app.MigrateDb();
 
 app.Run();
 

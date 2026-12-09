@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace WebApplication1.Data.Migrations
+namespace WebApplication1.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration
@@ -12,7 +12,7 @@ namespace WebApplication1.Data.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "applicationUsers",
+                name: "ApplicationUsers",
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "TEXT", nullable: false),
@@ -33,11 +33,11 @@ namespace WebApplication1.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_applicationUsers", x => x.Id);
+                    table.PrimaryKey("PK_ApplicationUsers", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "categories",
+                name: "Categories",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "INTEGER", nullable: false)
@@ -46,11 +46,11 @@ namespace WebApplication1.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_categories", x => x.Id);
+                    table.PrimaryKey("PK_Categories", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "taskItems",
+                name: "TaskItems",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "INTEGER", nullable: false)
@@ -61,44 +61,33 @@ namespace WebApplication1.Data.Migrations
                     UserId = table.Column<string>(type: "TEXT", nullable: false),
                     CategoryId = table.Column<int>(type: "INTEGER", nullable: false),
                     Priority = table.Column<int>(type: "INTEGER", nullable: false),
-                    Status = table.Column<int>(type: "INTEGER", nullable: false),
-                    ApplicationUserId = table.Column<string>(type: "TEXT", nullable: true)
+                    Status = table.Column<int>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_taskItems", x => x.Id);
+                    table.PrimaryKey("PK_TaskItems", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_taskItems_applicationUsers_ApplicationUserId",
-                        column: x => x.ApplicationUserId,
-                        principalTable: "applicationUsers",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_taskItems_applicationUsers_UserId",
+                        name: "FK_TaskItems_ApplicationUsers_UserId",
                         column: x => x.UserId,
-                        principalTable: "applicationUsers",
+                        principalTable: "ApplicationUsers",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_taskItems_categories_CategoryId",
+                        name: "FK_TaskItems_Categories_CategoryId",
                         column: x => x.CategoryId,
-                        principalTable: "categories",
+                        principalTable: "Categories",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_taskItems_ApplicationUserId",
-                table: "taskItems",
-                column: "ApplicationUserId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_taskItems_CategoryId",
-                table: "taskItems",
+                name: "IX_TaskItems_CategoryId",
+                table: "TaskItems",
                 column: "CategoryId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_taskItems_UserId",
-                table: "taskItems",
+                name: "IX_TaskItems_UserId",
+                table: "TaskItems",
                 column: "UserId");
         }
 
@@ -106,13 +95,13 @@ namespace WebApplication1.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "taskItems");
+                name: "TaskItems");
 
             migrationBuilder.DropTable(
-                name: "applicationUsers");
+                name: "ApplicationUsers");
 
             migrationBuilder.DropTable(
-                name: "categories");
+                name: "Categories");
         }
     }
 }

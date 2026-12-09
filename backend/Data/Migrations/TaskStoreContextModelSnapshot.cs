@@ -7,7 +7,7 @@ using WebApplication1.Data;
 
 #nullable disable
 
-namespace WebApplication1.Data.Migrations
+namespace WebApplication1.Migrations
 {
     [DbContext(typeof(TaskStoreContext))]
     partial class TaskStoreContextModelSnapshot : ModelSnapshot
@@ -66,7 +66,7 @@ namespace WebApplication1.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("applicationUsers");
+                    b.ToTable("ApplicationUsers");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.Category", b =>
@@ -81,7 +81,7 @@ namespace WebApplication1.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("categories");
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.TaskItem", b =>
@@ -89,9 +89,6 @@ namespace WebApplication1.Data.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("ApplicationUserId")
-                        .HasColumnType("TEXT");
 
                     b.Property<int>("CategoryId")
                         .HasColumnType("INTEGER");
@@ -118,21 +115,15 @@ namespace WebApplication1.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("taskItems");
+                    b.ToTable("TaskItems");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.TaskItem", b =>
                 {
-                    b.HasOne("WebApplication1.Models.ApplicationUser", null)
-                        .WithMany("TasksItems")
-                        .HasForeignKey("ApplicationUserId");
-
                     b.HasOne("WebApplication1.Models.Category", "Category")
                         .WithMany("Tasks")
                         .HasForeignKey("CategoryId")
@@ -140,7 +131,7 @@ namespace WebApplication1.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("WebApplication1.Models.ApplicationUser", "User")
-                        .WithMany()
+                        .WithMany("TasksItems")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
