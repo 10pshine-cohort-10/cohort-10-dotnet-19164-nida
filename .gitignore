@@ -1,0 +1,22 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# SQLite databases
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# .NET build files
+**/bin/
+**/obj/
+
+# React dependencies
+**/node_modules/
+**/dist/
+
+# Environment files
+.env
+.env.*
