@@ -1,5 +1,5 @@
-using WebApplication1.Models.Enums;
 using System.ComponentModel.DataAnnotations;
+using WebApplication1.Models.Enums;
 using WebApplication1.Validations;
 
 namespace WebApplication1.DTOS.TaskDTOS
@@ -9,6 +9,9 @@ namespace WebApplication1.DTOS.TaskDTOS
         [Required]
         [StringLength(300, ErrorMessage = "Task name cannot exceed 300 characters.")]
         public string TaskName { get; set; } = string.Empty;
+
+        [StringLength(1000, ErrorMessage = "Description cannot exceed 1000 characters.")]
+        public string? Description { get; set; }
 
         [Required]
         [DueDate(ErrorMessage = "Due date must be between today and one year from today.")]
@@ -24,5 +27,8 @@ namespace WebApplication1.DTOS.TaskDTOS
         [Required]
         [EnumDataType(typeof(TaskState))]
         public TaskState? Status { get; set; }
+
+        // Used for reassignment by Admins.
+        public string? UserId { get; set; }
     }
 }
